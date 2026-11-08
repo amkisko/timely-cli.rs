@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "headroom": 1.15,
+  "propose_basis": {
+    "wall_ms": "max",
+    "cpu_ms": "max",
+    "peak_rss_bytes": "median",
+    "parse_p95_us": "max",
+    "openapi_p95_us": "max",
+    "resolve_p95_us": "max",
+    "render_p95_us": "max",
+    "lock_p95_us": "max"
+  },
+  "loads": {
+    "10": {
+      "wall_ms": 183,
+      "cpu_ms": 183,
+      "peak_rss_bytes": 15544320,
+      "parse_p95_us": 9,
+      "openapi_p95_us": 4330,
+      "resolve_p95_us": 8,
+      "render_p95_us": 26,
+      "lock_p95_us": 365
+    },
+    "50": {
+      "wall_ms": 178,
+      "cpu_ms": 178,
+      "peak_rss_bytes": 17598054,
+      "parse_p95_us": 18,
+      "openapi_p95_us": 3832,
+      "resolve_p95_us": 15,
+      "render_p95_us": 61,
+      "lock_p95_us": 359
+    },
+    "200": {
+      "wall_ms": 195,
+      "cpu_ms": 195,
+      "peak_rss_bytes": 16411034,
+      "parse_p95_us": 56,
+      "openapi_p95_us": 3726,
+      "resolve_p95_us": 38,
+      "render_p95_us": 224,
+      "lock_p95_us": 517
+    }
+  }
+}

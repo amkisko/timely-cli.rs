@@ -6,6 +6,34 @@ fn timely() -> Command {
 }
 
 #[test]
+fn export_help_documents_file_flag() {
+    timely()
+        .args(["export", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--file"));
+}
+
+#[test]
+fn top_level_help_mentions_export() {
+    timely()
+        .arg("--help")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("export"));
+}
+
+#[test]
+fn batch_rejects_export() {
+    timely()
+        .arg("batch")
+        .write_stdin(r#"[{"args":["export"]}]"#)
+        .assert()
+        .failure()
+        .stdout(predicate::str::contains("export cannot run inside batch"));
+}
+
+#[test]
 fn auth_export_help_documents_file_flag() {
     timely()
         .arg("auth")

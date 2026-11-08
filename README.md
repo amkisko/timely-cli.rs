@@ -89,7 +89,7 @@ manager.
 
 ## Auth
 
-Confidential storage defaults to the OS keychain. Plain files are **opt-in**
+Confidential storage defaults to the OS keychain. Plain files are opt-in
 (`--use-file` on `auth token`, `auth source`, or `auth oauth`). `settings.json`
 in `TIMELY_HOME` records the backend; legacy plain files migrate on first use.
 
@@ -135,6 +135,18 @@ timely auth export
 timely auth export --file ~/timely-auth-export.json
 ```
 
+Write a local API snapshot (accounts plus the first account's clients and projects lists):
+
+```sh
+timely export
+timely export --file ~/timely-snapshot.json
+```
+
+## Supported features
+
+See [docs/supported-features.md](docs/supported-features.md) for CLI, MCP, batch,
+export, and OpenAPI coverage (`make update-openapi`).
+
 ## API command templates
 
 Use the curated `api` surface for day-to-day work:
@@ -149,8 +161,10 @@ timely api projects list --query limit=20
 timely api projects create --name "Website Redesign" --rate-type project \
   --team-id 3 --required-label-id 8 --user-rate 12=150
 timely api projects archive 42 --yes
+timely api users list --query limit=20
 timely api users get 123
 timely api labels list
+timely api tasks list --query limit=20
 timely api tasks get 456
 timely api permissions current
 timely api reports summary --since 2026-05-01 --until 2026-05-31
@@ -273,11 +287,6 @@ tests for affected behavior and a changelog note when user-facing.
 If you discover a security vulnerability, report it responsibly. Do not open a
 public issue. See [SECURITY.md](SECURITY.md).
 
-## Links
-
-GitHub, GitLab, SonarCloud, Snyk, Codecov, and OpenSSF Scorecard are linked
-from the repository profile and CI badges.
-
 ## License
 
-MIT. See [LICENSE.md](LICENSE.md).
+MIT — see [LICENSE.md](LICENSE.md).

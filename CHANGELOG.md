@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-11-08)
+
+- Refresh vendored Timely OpenAPI (92 operations) from https://developer.timely.com.
+- Add [supported-features](docs/supported-features.md) matrix for API, MCP, batch, and export.
+- Add pressure harness (`benchmarks/pressure.rb`) with OpenAPI gzip indexing stage.
+- Add `timely export [--file]` local JSON snapshot (accounts + first-account clients/projects).
 - Fix OAuth CLI test compile after adding `use_file` to `OauthCommand`.
 - Split oversized `secrets` and `cli_commands` modules to satisfy the QA file
   size gate; wrap long README lines; exclude pray-managed community docs from

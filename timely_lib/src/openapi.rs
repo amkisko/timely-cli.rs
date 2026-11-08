@@ -101,6 +101,8 @@ mod tests {
     use super::*;
 
     const MINIMUM_EMBEDDED_OPERATIONS: usize = 20;
+    /// Bumped when `scripts/update-openapi.rb --write` changes operation count.
+    const EMBEDDED_OPERATION_COUNT: usize = 92;
 
     #[test]
     fn extracted_spec_has_expected_shape() {
@@ -126,6 +128,11 @@ mod tests {
     #[test]
     fn embedded_spec_includes_a_usable_operation_set() {
         let ops = operations().unwrap();
+        assert_eq!(
+            ops.len(),
+            EMBEDDED_OPERATION_COUNT,
+            "update EMBEDDED_OPERATION_COUNT after refreshing openapi.json"
+        );
         assert!(
             ops.len() >= MINIMUM_EMBEDDED_OPERATIONS,
             "expected at least {MINIMUM_EMBEDDED_OPERATIONS} embedded operations, got {}",

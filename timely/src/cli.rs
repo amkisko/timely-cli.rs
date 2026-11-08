@@ -13,19 +13,27 @@ pub use crate::cli_config::{ConfigCommand, ConfigSubcommand};
 pub use crate::cli_memory::{MemoryCommand, MemorySubcommand};
 
 #[cfg(feature = "memory")]
-pub const ABOUT: &str = "Timely API CLI, MCP server, and local Memory reader";
+pub const ABOUT: &str = concat!(
+    "Timely API CLI, MCP server, and local Memory reader. ",
+    "Examples: timely auth status · timely api me",
+);
 #[cfg(not(feature = "memory"))]
-pub const ABOUT: &str = "Timely API CLI and MCP server";
+pub const ABOUT: &str = concat!(
+    "Timely API CLI and MCP server. ",
+    "Examples: timely auth status · timely api me",
+);
 
 pub const LONG_ABOUT: &str = "\
 Query Timely accounts, projects, time entries, and more from the terminal.
 
 Examples:
   timely auth status
+  timely auth export
   timely config set oauth.client_id YOUR_CLIENT_ID
   timely api me
   timely api clients list
   timely call listClients --account-id 123
+  timely export --file ~/timely-snapshot.json
   echo '[{\"args\":[\"spec\",\"summary\"]}]' | timely batch
 
 Documentation: https://github.com/amkisko/timely-cli.rs
@@ -41,6 +49,7 @@ Output (default: human tables on a TTY, compact JSON when piped):
   --json-pretty     Indented JSON
 
 Batch (`timely batch`): stdout is always a JSON report; use --json-pretty for indented output.
+Export (`timely export`): writes accounts + first-account clients/projects snapshot locally.
 
 Destructive API changes (delete/archive) prompt on a TTY, or require --yes when piped.
 Use --dry-run to print the planned action without calling the API.
@@ -229,6 +238,19 @@ pub enum Commands {
 
     #[command(about = "Print the CLI version", next_help_heading = "Utilities")]
     Version,
+
+    #[command(
+        about = "Write a local JSON snapshot of accounts, clients, and projects",
+        next_help_heading = "Utilities"
+    )]
+    Export {
+        #[arg(
+            long,
+            value_name = "FILE",
+            help = "Write to file (default: stdout); use - for stdout"
+        )]
+        file: Option<String>,
+    },
 
     #[command(
         about = "Run multiple timely operations from a JSON plan",

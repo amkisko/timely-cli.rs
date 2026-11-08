@@ -29,7 +29,7 @@ pub fn command_requires_api(command: &Commands) -> bool {
         | Commands::Batch { .. } => false,
         #[cfg(feature = "memory")]
         Commands::Memory(_) => false,
-        Commands::Mcp(_) => true,
+        Commands::Mcp(_) | Commands::Export { .. } => true,
         Commands::Auth(_) | Commands::Api(_) | Commands::Call(_) | Commands::Request(_) => true,
     }
 }
@@ -47,6 +47,9 @@ pub fn command_allowed_in_batch(command: &Commands) -> Result<(), TimelyError> {
         )),
         Commands::Batch { .. } => Err(TimelyError::Usage(
             "nested batch is not supported".to_string(),
+        )),
+        Commands::Export { .. } => Err(TimelyError::Usage(
+            "export cannot run inside batch".to_string(),
         )),
         Commands::Mcp(McpCommand {
             command: McpSubcommand::Serve,

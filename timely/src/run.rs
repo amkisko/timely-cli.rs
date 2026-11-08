@@ -15,6 +15,7 @@ use crate::completions;
 use crate::config_cmd;
 use crate::confirm::ConfirmOptions;
 use crate::exit::AppExit;
+use crate::export_cmd;
 use crate::man;
 use crate::mcp;
 #[cfg(feature = "memory")]
@@ -157,6 +158,13 @@ async fn run_async(cli: Cli, error_context: ErrorContext) -> Result<(), AppExit>
             McpSubcommand::Serve => mcp::run(api).await.map_err(|error| {
                 cli_error::print_timely_error(&TimelyError::from_anyhow(error), &error_context)
             }),
+        },
+        Commands::Export { file } => match export_cmd::run_export(&api, file).await {
+            Ok(()) => Ok(()),
+            Err(error) => Err(cli_error::print_timely_error(
+                &TimelyError::from_anyhow(error),
+                &error_context,
+            )),
         },
         Commands::Completions { .. }
         | Commands::Man

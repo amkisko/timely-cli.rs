@@ -93,7 +93,7 @@ fn visit(path: &Path, files: &mut Vec<PathBuf>) {
         .unwrap_or("");
     if matches!(
         name,
-        ".git" | "target" | "tmp" | ".github" | "Cargo.lock" | ".pray"
+        ".git" | "target" | "tmp" | ".github" | "Cargo.lock" | ".pray" | "output"
     ) {
         return;
     }

@@ -23,6 +23,7 @@ mod config_cmd;
 mod confirm;
 mod execute;
 mod exit;
+mod export_cmd;
 mod export_io;
 mod man;
 mod mcp;
