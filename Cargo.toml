@@ -1,14 +1,20 @@
 [workspace]
 resolver = "2"
-members = ["timely_lib", "timely"]
+members = ["timely_lib", "timely", "usr/bin/release"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
+rust-version = "1.85"
 authors = ["amkisko"]
 license = "MIT"
 repository = "https://github.com/amkisko/timely-cli.rs"
 homepage = "https://github.com/amkisko/timely-cli.rs"
+keywords = ["timely", "cli", "time-tracking", "mcp"]
+categories = ["command-line-utilities", "api-bindings"]
+
+[workspace.dependencies]
+timely_lib = { path = "timely_lib", version = "0.3.0" }
 
 [workspace.lints.rust]
 # deny (not forbid): home config applies defaults via env::set_var at startup

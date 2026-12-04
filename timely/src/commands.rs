@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::cli::{CallCommand, RequestCommand, SpecCommand, SpecSubcommand};
 use timely_lib::Api;
-use timely_lib::openapi::{operations, spec};
+use timely_lib::openapi::{operation, operations, spec};
 use timely_lib::util::{parse_pairs, read_body};
 
 pub fn spec_command_value(cmd: SpecCommand) -> Result<Value> {
@@ -27,7 +27,7 @@ pub fn spec_command_value(cmd: SpecCommand) -> Result<Value> {
         }
         SpecSubcommand::Operations { tag } => {
             let items: Vec<Value> = operations()?
-                .into_iter()
+                .iter()
                 .filter(|op| {
                     tag.as_ref()
                         .is_none_or(|tag| op.tags.iter().any(|item| item.eq_ignore_ascii_case(tag)))
@@ -59,10 +59,7 @@ pub fn spec_command_value(cmd: SpecCommand) -> Result<Value> {
 }
 
 pub async fn call_command_value(api: &Api, cmd: CallCommand) -> Result<Value> {
-    let op = operations()?
-        .into_iter()
-        .find(|op| op.id == cmd.operation)
-        .ok_or_else(|| anyhow!("unknown operationId '{}'", cmd.operation))?;
+    let op = operation(&cmd.operation)?;
     let mut params = parse_pairs(cmd.params)?;
     if let Some(account_id) = cmd.account_id {
         params.insert("account_id".to_string(), account_id.to_string());

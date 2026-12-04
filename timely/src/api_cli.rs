@@ -147,6 +147,10 @@ pub struct TimeEntryCreateCommand {
     pub to: Option<String>,
     #[arg(long = "label-id")]
     pub label_ids: Vec<i64>,
+    #[arg(long)]
+    pub billable: Option<bool>,
+    #[arg(long)]
+    pub external_id: Option<String>,
 }
 
 #[derive(Args, Debug)]
@@ -172,6 +176,10 @@ pub struct TimeEntryUpdateCommand {
     pub to: Option<String>,
     #[arg(long = "label-id")]
     pub label_ids: Vec<i64>,
+    #[arg(long)]
+    pub billable: Option<bool>,
+    #[arg(long)]
+    pub external_id: Option<String>,
 }
 
 #[derive(Args, Debug)]

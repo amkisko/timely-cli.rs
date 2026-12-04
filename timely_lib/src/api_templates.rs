@@ -113,7 +113,9 @@ pub fn tools() -> Vec<Value> {
                 "note": { "type": "string" },
                 "from": { "type": "string" },
                 "to": { "type": "string" },
-                "label_ids": { "type": "array", "items": { "type": "integer" } }
+                "label_ids": { "type": "array", "items": { "type": "integer" } },
+                "billable": { "type": "boolean" },
+                "external_id": { "type": "string" }
             }),
             &["project_id", "day"],
         ),
@@ -131,7 +133,9 @@ pub fn tools() -> Vec<Value> {
                 "note": { "type": "string" },
                 "from": { "type": "string" },
                 "to": { "type": "string" },
-                "label_ids": { "type": "array", "items": { "type": "integer" } }
+                "label_ids": { "type": "array", "items": { "type": "integer" } },
+                "billable": { "type": "boolean" },
+                "external_id": { "type": "string" }
             }),
             &["time_entry_id"],
         ),

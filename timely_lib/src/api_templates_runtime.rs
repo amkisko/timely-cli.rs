@@ -137,6 +137,8 @@ async fn create_time_entry(api: &Api, args: &Value) -> Result<Value> {
             "from",
             "to",
             "label_ids",
+            "billable",
+            "external_id",
         ],
     );
     require_duration(&hours)?;
@@ -166,6 +168,8 @@ async fn update_time_entry(api: &Api, args: &Value) -> Result<Value> {
             "from",
             "to",
             "label_ids",
+            "billable",
+            "external_id",
         ],
     );
     if hours.is_empty() {

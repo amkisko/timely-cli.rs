@@ -10,17 +10,22 @@ Run `timely spec summary` for embedded operation and schema counts. Regenerate
 
 ## Coverage matrix
 
-- Account / me: `timely api me`; MCP `timely_me` and generated `timely_openapi_*`. Uses `TIMELY_ACCOUNT_ID` or response default.
+- Account / me: `timely api me`; MCP `timely_me` and generated `timely_openapi_*`. Uses `TIMELY_ACCOUNT_ID` or response
+  default.
 - Clients: `clients list`, `clients get`; MCP list + get; generated OpenAPI tools.
 - Teams: list, get, search, create, update, delete; MCP same; generated OpenAPI tools.
-- Projects: list, get, create, update, delete, archive, unarchive; MCP same; generated OpenAPI tools; destructive confirm on TTY.
+- Projects: list, get, create, update, delete, archive, unarchive; MCP same; generated OpenAPI tools; destructive
+  confirm on TTY.
 - Users: `users list`, `users get`; MCP list + get; generated OpenAPI tools.
 - Labels: `labels list`, `labels get`; MCP list + get; generated OpenAPI tools.
 - Tasks: `tasks list`, `tasks get`; MCP list + get; generated OpenAPI tools.
-- Time entries / hours: list, get, create, update, delete; MCP same; generated OpenAPI tools; filters for day, since, upto, pagination.
+- Time entries / hours: list, get, create, update, delete; MCP same; generated OpenAPI tools; filters for day, since,
+  upto, pagination; create/update accept `--billable` and `--external-id`.
 - Timers: `time-entries start`, `time-entries stop` on existing entries; MCP start + stop; generated OpenAPI tools.
 - Permissions: `permissions current`, `permissions user`; MCP current + user; generated OpenAPI tools.
 - Reports: summary, filter, events, by-*; MCP `timely_reports_*`; generated OpenAPI tools; date and id filters.
+- Insights: no curated `api` command; use `timely call getInsightsSummary|Breakdown|Engagements|Utilisation`
+  or MCP `timely_openapi_*`. Upstream replaced `getInsights` / `updateInsightsSettings`.
 - Experimental Memory API: `api experimental memory ...`; MCP `timely_experimental_memory_*`; undocumented upstream.
 - Local Memory DB: `memory ...` (macOS, default build); MCP `memory_*`; `--no-default-features` omits reader.
 - Raw HTTP: `api raw`; MCP `timely_request`; path may use `{account_id}`.
@@ -49,7 +54,8 @@ Non-interactive use must pass `--yes`.
 
 ## Batch and export
 
-- Batch: JSON array of `{"args":["subcommand",...]}`; supports `spec`, `api`, `auth status`, and other data commands. Excludes nested batch, `export`, `mcp serve`, credential-changing `auth` / `config set`.
+- Batch: JSON array of `{"args":["subcommand",...]}`; supports `spec`, `api`, `auth status`, and other data commands.
+  Excludes nested batch, `export`, `mcp serve`, credential-changing `auth` / `config set`.
 - Export: offline JSON snapshot after auth; does not replace Timely's hosted API.
 
 ## MCP

@@ -1,0 +1,16 @@
+[package]
+name = "release"
+version = "0.3.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Release tooling for timely-cli (format, clippy, test, OpenAPI check, tag, publish)"
+default-run = "release"
+
+[lib]
+name = "release"
+path = "lib.rs"
+
+[[bin]]
+name = "release"
+path = "release.rs"

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::memory;
 use timely_lib::Api;
 use timely_lib::api_templates;
-use timely_lib::openapi::operations;
+use timely_lib::openapi::{operation, operations};
 use timely_lib::util::{object_to_pairs, value_to_string_map};
 
 pub async fn run(api: Api) -> Result<()> {
@@ -149,10 +149,7 @@ async fn operation_request(api: &Api, name: &str, arguments: &Value) -> Result<V
         .strip_prefix("timely_openapi_")
         .or_else(|| name.strip_prefix("timely_"))
         .ok_or_else(|| anyhow!("unknown tool '{name}'"))?;
-    let op = operations()?
-        .into_iter()
-        .find(|op| op.id == op_id)
-        .ok_or_else(|| anyhow!("unknown operation tool '{name}'"))?;
+    let op = operation(op_id).map_err(|_| anyhow!("unknown operation tool '{name}'"))?;
     let mut path_params = value_to_string_map(arguments.get("params"));
     if let Some(account_id) = arguments.get("account_id").and_then(Value::as_i64) {
         path_params.insert("account_id".to_string(), account_id.to_string());

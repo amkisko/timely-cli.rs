@@ -2,10 +2,15 @@
 name = "timely_lib"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+documentation = "https://docs.rs/timely_lib"
+readme = "README.md"
+keywords = ["timely", "api", "time-tracking", "client"]
+categories = ["api-bindings", "development-tools"]
 description = "Timely API client library"
 
 [features]
@@ -21,9 +26,10 @@ serde_json = "1.0"
 anyhow = "1.0"
 base64 = "0.22"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+getrandom = "0.4"
 keyring = { version = "3.6", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-rusqlite = { version = "0.40", features = ["bundled"], optional = true }
+reqwest = { version = "0.13", default-features = false, features = ["json", "form", "query", "rustls"] }
+rusqlite = { version = "0.43", features = ["bundled"], optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.11"

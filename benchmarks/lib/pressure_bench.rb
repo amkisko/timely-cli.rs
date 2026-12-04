@@ -67,6 +67,10 @@ module PressureBench
         raw = summary.fetch(key)
         value = series_basis == "median" ? raw.fetch("median") : raw.fetch("max")
         proposed = (value * headroom).ceil
+        # Sub-microsecond warm paths report 0; keep a 1µs floor so gates stay meaningful.
+        if key.end_with?("_us") && proposed < 1
+          proposed = 1
+        end
         if previous && previous.dig("loads", load.to_s, key)
           proposed = [proposed, previous["loads"][load.to_s][key]].min
         end

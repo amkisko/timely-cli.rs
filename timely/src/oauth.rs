@@ -3,15 +3,13 @@ use std::io::{self, Write};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow, bail};
-use base64::Engine;
-use sha2::{Digest, Sha256};
 use tiny_http::{Response, Server, StatusCode};
 use url::Url;
 
 use timely_lib::Api;
 use timely_lib::StoredCredential;
 use timely_lib::oauth::{OAuthExchange, exchange_authorization_code};
-use timely_lib::util::join_url;
+use timely_lib::util::{join_url, pkce_s256_challenge, random_url_safe_token};
 
 use crate::cli::{DEFAULT_OAUTH_REDIRECT_URI, OauthCommand};
 
@@ -41,8 +39,7 @@ pub async fn run_oauth_flow(
 ) -> Result<StoredCredential> {
     let redirect_target = redirect_target(oauth)?;
     let verifier = pkce_verifier()?;
-    let challenge = base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .encode(Sha256::digest(verifier.as_bytes()));
+    let challenge = pkce_s256_challenge(&verifier);
     let state = oauth_state()?;
     let authorize = authorize_url(
         api,
@@ -272,13 +269,6 @@ fn pkce_verifier() -> Result<String> {
 
 fn oauth_state() -> Result<String> {
     random_url_safe_token(OAUTH_STATE_BYTES)
-}
-
-fn random_url_safe_token(byte_count: usize) -> Result<String> {
-    let mut bytes = vec![0u8; byte_count];
-    getrandom::fill(&mut bytes)
-        .map_err(|error| anyhow!("failed to generate OAuth random token: {error}"))?;
-    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
 }
 
 #[path = "oauth_tests.rs"]

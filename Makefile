@@ -1,4 +1,4 @@
-.PHONY: lint build install fmt clippy check-openapi update-openapi test qa bump-homebrew
+.PHONY: lint build clean install fmt clippy check-openapi update-openapi test qa release bump-homebrew
 
 CARGO ?= cargo
 HOMEBREW_TAP ?= $(abspath ../homebrew-tap)
@@ -14,13 +14,16 @@ clippy:
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 
 check-openapi:
-	ruby -c scripts/update-openapi.rb
+	ruby scripts/update-openapi.rb --check
 
 update-openapi:
 	ruby scripts/update-openapi.rb
 
 build:
 	$(CARGO) build --workspace
+
+clean:
+	$(CARGO) clean
 
 test:
 	$(CARGO) test --workspace
@@ -29,6 +32,12 @@ qa: lint test
 
 install:
 	$(CARGO) install --path timely --locked
+
+# After a successful publish, wipe target/ so release and tooling artifacts do not accumulate.
+# `cargo run -p release` alone does not clean.
+release:
+	$(CARGO) run -p release
+	$(MAKE) clean
 
 # Requires the GitHub tag to exist. Updates sibling homebrew-tap.
 bump-homebrew:
@@ -43,4 +52,3 @@ bump-homebrew:
 pressure-bench:
 	ruby benchmarks/pressure.rb --calibrate
 	PRESSURE_LOADS=10,50,200 PRESSURE_SAMPLES=3 ruby benchmarks/pressure.rb --gate
-

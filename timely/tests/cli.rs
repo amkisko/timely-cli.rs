@@ -61,7 +61,7 @@ fn spec_summary_json_output() {
         .arg("--json")
         .assert()
         .success()
-        .stdout(predicate::str::contains("\"operations\":92"));
+        .stdout(predicate::str::contains("\"operations\":94"));
 }
 
 #[test]

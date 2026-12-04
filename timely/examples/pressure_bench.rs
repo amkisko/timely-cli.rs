@@ -41,12 +41,11 @@ fn peak_rss_bytes() -> u64 {
             .args(["-o", "rss=", "-p", &std::process::id().to_string()])
             .output()
             .ok();
-        if let Some(out) = output {
-            if let Ok(text) = String::from_utf8(out.stdout) {
-                if let Ok(kb) = text.trim().parse::<u64>() {
-                    return kb * 1024;
-                }
-            }
+        if let Some(out) = output
+            && let Ok(text) = String::from_utf8(out.stdout)
+            && let Ok(kb) = text.trim().parse::<u64>()
+        {
+            return kb * 1024;
         }
     }
     0
@@ -84,7 +83,8 @@ fn main() {
 
     let wall_start = Instant::now();
     let mut hasher = DefaultHasher::new();
-    let lock_path = std::env::temp_dir().join(format!("pressure-bench-{}.json", std::process::id()));
+    let lock_path =
+        std::env::temp_dir().join(format!("pressure-bench-{}.json", std::process::id()));
 
     for round in 0..(warmup + iterations) {
         let parsed: Vec<serde_json::Value> = {
@@ -110,29 +110,26 @@ fn main() {
         };
 
         let resolved: Vec<(usize, String, Vec<String>)> = {
-            let mut rows = Vec::new();
+            let mut rows = Vec::with_capacity(parsed.len());
             let resolve_us = timed_us(|| {
-                rows = parsed
-                    .iter()
-                    .enumerate()
-                    .map(|(index, value)| {
-                        let id = value
-                            .get("id")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("")
-                            .to_string();
-                        let args = value
-                            .get("args")
-                            .and_then(|v| v.as_array())
-                            .map(|arr| {
-                                arr.iter()
-                                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
-                                    .collect::<Vec<_>>()
-                            })
-                            .unwrap_or_default();
-                        (index, id, args)
-                    })
-                    .collect();
+                rows.clear();
+                for (index, value) in parsed.iter().enumerate() {
+                    let id = value
+                        .get("id")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let args = value
+                        .get("args")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    rows.push((index, id, args));
+                }
             });
             if round >= warmup {
                 resolve_samples.push(resolve_us);
@@ -144,17 +141,15 @@ fn main() {
         let report = {
             let mut encoded = String::new();
             let render_us = timed_us(|| {
-                let results: Vec<serde_json::Value> = resolved
-                    .iter()
-                    .map(|(index, id, args)| {
-                        serde_json::json!({
-                            "index": index,
-                            "id": id,
-                            "args": args,
-                            "ok": true
-                        })
-                    })
-                    .collect();
+                let mut results = Vec::with_capacity(resolved.len());
+                for (index, id, args) in &resolved {
+                    results.push(serde_json::json!({
+                        "index": index,
+                        "id": id,
+                        "args": args,
+                        "ok": true
+                    }));
+                }
                 let body = serde_json::json!({
                     "operations": results.len(),
                     "succeeded": results.len(),
@@ -169,13 +164,15 @@ fn main() {
             encoded
         };
         let lock_us = timed_us(|| {
-            let mut file = std::fs::OpenOptions::new()
+            let file = std::fs::OpenOptions::new()
                 .create(true)
                 .write(true)
                 .truncate(true)
                 .open(&lock_path)
                 .expect("open lock");
-            file.write_all(report.as_bytes()).expect("write");
+            let mut writer = std::io::BufWriter::new(file);
+            writer.write_all(report.as_bytes()).expect("write");
+            writer.flush().expect("flush");
         });
         if round >= warmup {
             lock_samples.push(lock_us);

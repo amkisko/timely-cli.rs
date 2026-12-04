@@ -58,24 +58,46 @@ pub fn storage_backend(use_file: bool) -> StorageBackend {
     }
 }
 
+fn allow_file_credentials() -> bool {
+    matches!(
+        std::env::var("TIMELY_ALLOW_FILE_CREDENTIALS").as_deref(),
+        Ok("1") | Ok("true") | Ok("TRUE")
+    )
+}
+
+fn reject_file_without_presence_opt_in() -> Result<()> {
+    if allow_file_credentials() {
+        return Ok(());
+    }
+    anyhow::bail!(
+        "Plain-file credential storage is not presence-gated. \
+         Use OS keychain (default) or `timely auth source onepassword`. \
+         Set TIMELY_ALLOW_FILE_CREDENTIALS=1 with --use-file only as escape hatch."
+    )
+}
+
 pub fn store_profile_credential(
     profile: &str,
     credential: &StoredCredential,
     backend: StorageBackend,
 ) -> Result<()> {
-    set_credential_backend(backend)?;
+    if backend == StorageBackend::File {
+        reject_file_without_presence_opt_in()?;
+    }
     match backend {
         StorageBackend::File => {
             save_credential_file(profile, credential)?;
+            set_credential_backend(backend)?;
             eprintln!(
-                "Warning: credentials stored in plain file (opt-in). \
-                 Omit --use-file to use OS keychain instead."
+                "Warning: plain-file credentials (TIMELY_ALLOW_FILE_CREDENTIALS=1) \
+                 are not presence-gated; prefer keychain or 1Password."
             );
             Ok(())
         }
         StorageBackend::Keyring => {
             store_keyring(profile, &serde_json::to_string(credential)?)?;
             let _ = delete_credential_file(profile);
+            set_credential_backend(backend)?;
             Ok(())
         }
     }
@@ -251,36 +273,5 @@ pub fn location_label(location: CredentialLocation) -> &'static str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn credential_file_path_is_under_timely_home() {
-        let path = credential_file_path("work").unwrap();
-        assert!(path.ends_with("credentials/work.json"));
-    }
-
-    #[test]
-    fn storage_backend_selects_file_only_when_opted_in() {
-        assert_eq!(storage_backend(false), StorageBackend::Keyring);
-        assert_eq!(storage_backend(true), StorageBackend::File);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn plain_credential_modes_are_owner_only() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let root = tempfile::tempdir().unwrap();
-        let dir = root.path().join("credentials");
-        std::fs::create_dir_all(&dir).unwrap();
-        restrict_dir_mode(&dir).unwrap();
-        let path = dir.join("work.json");
-        std::fs::write(&path, b"{}").unwrap();
-        restrict_file_mode(&path).unwrap();
-        let file_mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
-        let dir_mode = std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
-        assert_eq!(file_mode, 0o600);
-        assert_eq!(dir_mode, 0o700);
-    }
-}
+#[path = "credential_store_tests.rs"]
+mod tests;

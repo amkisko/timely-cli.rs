@@ -36,7 +36,19 @@ pub fn read_body(body: Option<String>, body_file: Option<String>) -> Result<Opti
 pub fn fill_path_params(path: &str, params: &BTreeMap<String, String>) -> Result<String> {
     let mut out = path.to_string();
     for (key, value) in params {
-        out = out.replace(&format!("{{{key}}}"), value);
+        if value.bytes().any(|byte| {
+            matches!(
+                byte,
+                b'/' | b'\\' | b'?' | b'#' | b'{' | b'}' | b'%' | 0..=0x1f
+            )
+        }) {
+            bail!("path parameter '{key}' contains forbidden characters");
+        }
+        let placeholder = format!("{{{key}}}");
+        if !out.contains(&placeholder) {
+            continue;
+        }
+        out = out.replacen(&placeholder, value, 1);
     }
     if out.contains('{') {
         bail!("missing required path parameter for '{out}'");
@@ -63,14 +75,45 @@ pub fn value_to_string_map(value: Option<&Value>) -> BTreeMap<String, String> {
 }
 
 pub fn join_url(base_url: &str, path: &str) -> Result<String> {
-    if path.starts_with("http://") || path.starts_with("https://") {
+    let path = path.trim();
+    if path.is_empty() {
+        return Err(TimelyError::Usage("API path must not be empty".to_string()).into());
+    }
+    if path
+        .as_bytes()
+        .iter()
+        .any(|byte| *byte <= 0x1f || *byte == b'\\')
+    {
+        return Err(TimelyError::Usage(
+            "API path must not contain control characters or backslashes".to_string(),
+        )
+        .into());
+    }
+    let lowered = path.to_ascii_lowercase();
+    if lowered.starts_with("http://") || lowered.starts_with("https://") {
         return Err(TimelyError::Usage(
             "API path must be relative to the configured base URL".to_string(),
         )
         .into());
     }
+    if !path.starts_with('/') {
+        return Err(TimelyError::Usage("API path must start with '/'".to_string()).into());
+    }
+    if path.split('/').any(|segment| segment == "..") {
+        return Err(
+            TimelyError::Usage("API path must not contain '..' segments".to_string()).into(),
+        );
+    }
+
     let base = Url::parse(&format!("{}/", base_url.trim_end_matches('/')))?;
-    Ok(base.join(path.trim_start_matches('/'))?.to_string())
+    let joined = base.join(path.trim_start_matches('/'))?;
+    if joined.origin() != base.origin() {
+        return Err(TimelyError::Usage(
+            "API path must stay on the configured base URL origin".to_string(),
+        )
+        .into());
+    }
+    Ok(joined.to_string())
 }
 
 pub fn token_fingerprint(token: &str) -> String {
@@ -114,6 +157,50 @@ pub fn now_epoch() -> i64 {
         .unwrap_or_default()
 }
 
+/// UTC timestamp as `YYYY-MM-DDTHH:MM:SSZ` (second precision).
+pub fn now_rfc3339() -> String {
+    format_unix_secs_rfc3339(now_epoch().max(0) as u64)
+}
+
+fn format_unix_secs_rfc3339(secs: u64) -> String {
+    let days = (secs / 86_400) as i64;
+    let tod = (secs % 86_400) as u32;
+    let (year, month, day) = civil_from_days(days);
+    let hour = tod / 3_600;
+    let minute = (tod % 3_600) / 60;
+    let second = tod % 60;
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+/// Days since 1970-01-01 → proleptic Gregorian Y-M-D (Howard Hinnant algorithm).
+fn civil_from_days(days: i64) -> (i32, u32, u32) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    (y as i32, m as u32, d as u32)
+}
+
+/// URL-safe base64 token from CSPRNG bytes (OAuth state / PKCE verifier).
+pub fn random_url_safe_token(byte_count: usize) -> Result<String> {
+    let mut bytes = vec![0u8; byte_count];
+    getrandom::fill(&mut bytes)
+        .map_err(|error| anyhow!("failed to generate random token: {error}"))?;
+    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
+}
+
+/// S256 PKCE code challenge for a verifier string.
+pub fn pkce_s256_challenge(verifier: &str) -> String {
+    let digest = Sha256::digest(verifier.as_bytes());
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(digest)
+}
+
 pub const MAX_RESPONSE_BODY_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_ERROR_BODY_CHARS: usize = 500;
 
@@ -138,107 +225,5 @@ fn scalar_to_string(value: &Value) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn fills_path_params() {
-        let params = BTreeMap::from([("account_id".to_string(), "123".to_string())]);
-        assert_eq!(
-            fill_path_params("/1.1/{account_id}/projects", &params).unwrap(),
-            "/1.1/123/projects"
-        );
-    }
-
-    #[test]
-    fn rejects_missing_path_params() {
-        let err = fill_path_params("/1.1/{account_id}/projects", &BTreeMap::new()).unwrap_err();
-        assert!(err.to_string().contains("missing required path parameter"));
-    }
-
-    #[test]
-    fn converts_object_to_query_pairs() {
-        let value = json!({"page": 1, "search": "client"});
-        assert_eq!(
-            object_to_pairs(Some(&value)),
-            vec![
-                ("page".to_string(), "1".to_string()),
-                ("search".to_string(), "client".to_string())
-            ]
-        );
-    }
-
-    #[test]
-    fn join_url_builds_relative_paths_against_base() {
-        assert_eq!(
-            join_url("https://api.timelyapp.com", "/1.1/accounts").unwrap(),
-            "https://api.timelyapp.com/1.1/accounts"
-        );
-    }
-
-    #[test]
-    fn join_url_rejects_absolute_http_paths() {
-        let error = join_url(
-            "https://api.timelyapp.com",
-            "https://evil.example/exfiltrate",
-        )
-        .unwrap_err()
-        .to_string();
-        assert!(error.contains("relative"));
-    }
-
-    #[test]
-    fn join_url_rejects_absolute_https_paths() {
-        let error = join_url(
-            "https://api.timelyapp.com",
-            "http://evil.example/exfiltrate",
-        )
-        .unwrap_err()
-        .to_string();
-        assert!(error.contains("relative"));
-    }
-
-    #[test]
-    fn read_secret_value_from_inline() {
-        assert_eq!(
-            read_secret_value(Some("secret\n".to_string()), None).unwrap(),
-            "secret"
-        );
-    }
-
-    #[test]
-    fn read_secret_value_rejects_empty() {
-        let error = read_secret_value(Some("\n".to_string()), None)
-            .unwrap_err()
-            .to_string();
-        assert!(error.contains("empty"));
-    }
-
-    #[test]
-    fn read_secret_value_rejects_both_sources() {
-        let error = read_secret_value(Some("a".to_string()), Some("b".to_string()))
-            .unwrap_err()
-            .to_string();
-        assert!(error.contains("not both"));
-    }
-
-    #[test]
-    fn read_secret_value_from_file() {
-        let path = std::env::temp_dir().join(format!("timely-secret-test-{}", std::process::id()));
-        std::fs::write(&path, "file-secret\n").unwrap();
-        let value = read_secret_value(None, Some(path.to_string_lossy().into_owned())).unwrap();
-        let _ = std::fs::remove_file(&path);
-        assert_eq!(value, "file-secret");
-    }
-
-    #[test]
-    fn truncate_for_display_keeps_short_text() {
-        assert_eq!(truncate_for_display("short", 10), "short");
-    }
-
-    #[test]
-    fn truncate_for_display_limits_long_text() {
-        assert_eq!(truncate_for_display("abcdefghij", 4), "abcd…");
-    }
-}
+#[path = "util_tests.rs"]
+mod tests;

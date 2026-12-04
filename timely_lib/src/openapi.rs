@@ -32,12 +32,41 @@ pub fn spec() -> Result<Value> {
     serde_json::from_str(openapi_json()).map_err(Into::into)
 }
 
-pub fn operations() -> Result<Vec<Operation>> {
-    let spec = spec()?;
+pub fn operations() -> Result<&'static [Operation]> {
+    static OPERATIONS: OnceLock<Result<Vec<Operation>, String>> = OnceLock::new();
+    match OPERATIONS.get_or_init(build_operations) {
+        Ok(ops) => Ok(ops.as_slice()),
+        Err(message) => Err(anyhow!(message.clone())),
+    }
+}
+
+pub fn operation(id: &str) -> Result<&'static Operation> {
+    static INDEX: OnceLock<Result<std::collections::HashMap<String, usize>, String>> =
+        OnceLock::new();
+    let index = match INDEX.get_or_init(|| {
+        let ops = operations().map_err(|err| err.to_string())?;
+        Ok(ops
+            .iter()
+            .enumerate()
+            .map(|(idx, op)| (op.id.clone(), idx))
+            .collect())
+    }) {
+        Ok(map) => map,
+        Err(message) => return Err(anyhow!(message.clone())),
+    };
+    let ops = operations()?;
+    index
+        .get(id)
+        .and_then(|idx| ops.get(*idx))
+        .ok_or_else(|| anyhow!("unknown operationId '{id}'"))
+}
+
+fn build_operations() -> Result<Vec<Operation>, String> {
+    let spec = serde_json::from_str::<Value>(openapi_json()).map_err(|err| err.to_string())?;
     let paths = spec
         .get("paths")
         .and_then(Value::as_object)
-        .ok_or_else(|| anyhow!("OpenAPI document does not contain paths"))?;
+        .ok_or_else(|| "OpenAPI document does not contain paths".to_string())?;
     let mut out = Vec::new();
 
     for (path, item) in paths {
@@ -102,7 +131,7 @@ mod tests {
 
     const MINIMUM_EMBEDDED_OPERATIONS: usize = 20;
     /// Bumped when `scripts/update-openapi.rb --write` changes operation count.
-    const EMBEDDED_OPERATION_COUNT: usize = 92;
+    const EMBEDDED_OPERATION_COUNT: usize = 94;
 
     #[test]
     fn extracted_spec_has_expected_shape() {

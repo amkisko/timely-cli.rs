@@ -1,10 +1,10 @@
 //! Collect accounts plus first-account clients/projects into a local JSON snapshot.
 
-use chrono::Utc;
 use serde_json::{Value, json};
 use timely_lib::Api;
 use timely_lib::api_http::parse_account_id;
 use timely_lib::api_templates_runtime;
+use timely_lib::util::now_rfc3339;
 
 use crate::export_io;
 
@@ -58,7 +58,7 @@ async fn build_snapshot(api: &Api) -> anyhow::Result<Value> {
     };
 
     Ok(json!({
-        "exported_at": Utc::now().to_rfc3339(),
+        "exported_at": now_rfc3339(),
         "tool": "timely",
         "version": env!("CARGO_PKG_VERSION"),
         "data": {

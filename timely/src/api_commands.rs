@@ -161,6 +161,8 @@ fn time_entry_create_json(cmd: TimeEntryCreateCommand) -> Value {
     insert_option(&mut args, "note", cmd.note.map(Value::String));
     insert_option(&mut args, "from", cmd.from.map(Value::String));
     insert_option(&mut args, "to", cmd.to.map(Value::String));
+    insert_option(&mut args, "billable", cmd.billable.map(Value::Bool));
+    insert_option(&mut args, "external_id", cmd.external_id.map(Value::String));
     if !cmd.label_ids.is_empty() {
         args.insert("label_ids".to_string(), json!(cmd.label_ids));
     }
@@ -178,6 +180,8 @@ fn time_entry_update_json(cmd: TimeEntryUpdateCommand) -> Value {
     insert_option(&mut args, "note", cmd.note.map(Value::String));
     insert_option(&mut args, "from", cmd.from.map(Value::String));
     insert_option(&mut args, "to", cmd.to.map(Value::String));
+    insert_option(&mut args, "billable", cmd.billable.map(Value::Bool));
+    insert_option(&mut args, "external_id", cmd.external_id.map(Value::String));
     if !cmd.label_ids.is_empty() {
         args.insert("label_ids".to_string(), json!(cmd.label_ids));
     }

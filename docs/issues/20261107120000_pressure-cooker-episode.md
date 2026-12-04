@@ -7,6 +7,10 @@
 - **binding:** `benchmarks/binding.md`
 - **Memory probe:** `process_lifetime`
 
+## Participants
+
+Andrei Makarov (@amkisko)
+
 ## Calibrate
 
 - Command: `ruby benchmarks/pressure.rb --calibrate`
@@ -53,5 +57,9 @@ Stored in `benchmarks/ceilings.json`. Primary series for this episode: **`openap
 
 ## Follow-up gate
 
-Remeasure failed on `resolve_p95_us` at load 10 (4 vs ceiling 3; timer floor), `lock_p95_us` / `peak_rss_bytes` at load 50. Probe lock now reuses one truncated file. **Allow-raise** on load-10 `resolve_p95_us` (to 5), load-50 `peak_rss_bytes` and `lock_p95_us` (process_lifetime / I/O noise). Primary series `openapi_p95_us` remained under ceiling. Binding/`make pressure-bench` use `PRESSURE_LOADS=10,50,200`.
-Additional allow-raise after 3-gate remeasure: load-200 `lock_p95_us` (449 observed) and `resolve_p95_us` (33 observed); modest resolve floors at loads 10/50 for timer quantum.
+Remeasure failed on `resolve_p95_us` at load 10 (4 vs ceiling 3; timer floor), `lock_p95_us` / `peak_rss_bytes` at load
+50. Probe lock now reuses one truncated file. **Allow-raise** on load-10 `resolve_p95_us` (to 5), load-50
+`peak_rss_bytes` and `lock_p95_us` (process_lifetime / I/O noise). Primary series `openapi_p95_us` remained under
+ceiling. Binding/`make pressure-bench` use `PRESSURE_LOADS=10,50,200`.
+Additional allow-raise after 3-gate remeasure: load-200 `lock_p95_us` (449 observed) and `resolve_p95_us` (33 observed);
+modest resolve floors at loads 10/50 for timer quantum.

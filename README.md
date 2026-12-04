@@ -10,15 +10,21 @@ macOS.
 
 ## Install
 
-Cargo (from source). On Linux, install `libdbus-1-dev` and `pkg-config` for
-Secret Service (libsecret; D-Bus encrypted via `crypto-rust`).
+On Linux, install `libdbus-1-dev` and `pkg-config` for Secret Service
+(libsecret; D-Bus encrypted via `crypto-rust`).
 
 ```sh
+cargo install timely-cli --locked
+# omit Memory (smaller binary):
+cargo install timely-cli --locked --no-default-features
+# from a checkout:
 cargo install --path timely --locked
-# or from git
+# from git:
 cargo install --git https://github.com/amkisko/timely-cli.rs --package timely-cli --locked
-# omit Memory (smaller binary): add --no-default-features
 ```
+
+Release (maintainers): `make release` runs checks, publishes `timely_lib` then
+`timely-cli` to crates.io, tags, and runs `make clean`.
 
 [bmx](https://github.com/amkisko/bmx.rs) installs, builds, and runs software
 from source repositories.

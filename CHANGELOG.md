@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-04)
+
+- BREAKING: Refresh vendored Timely OpenAPI to 94 operations. Insights now use
+  summary, breakdown, engagements, and utilisation tools; `getInsights` and
+  `updateInsightsSettings` are gone upstream.
+- Add `--billable` and `--external-id` to `timely api time-entries create` and
+  `update` (MCP schemas match).
+- Require `TIMELY_ALLOW_FILE_CREDENTIALS=1` with `--use-file`; do not write
+  `settings.json` until the file backend is accepted.
+- Harden `join_url` and `fill_path_params` against absolute/case-folded hosts,
+  backslashes, `..` segments, and path-parameter injection.
+- Cache OpenAPI operations in process (`OnceLock`) and resolve by id via
+  `operation(id)`.
+- Prepare crates.io publish for `timely-cli` and `timely_lib` (`make release`,
+  package READMEs, path+version dependency, `deny.toml`).
+- Dependency audit: `reqwest` 0.13, `rusqlite` 0.43, security lockfile bumps;
+  drop CLI `chrono` and duplicate crypto crates in favor of `timely_lib`
+  helpers.
+- Retighten pressure ceilings after OpenAPI warm-path cache (1µs `*_us` floor).
+
 ## 0.2.0 (2026-11-08)
 
 - Refresh vendored Timely OpenAPI (92 operations) from https://developer.timely.com.

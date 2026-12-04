@@ -1,13 +1,4 @@
 use super::*;
-use std::sync::{Mutex, MutexGuard};
-
-static ENV_LOCK: Mutex<()> = Mutex::new(());
-
-fn env_test_lock() -> MutexGuard<'static, ()> {
-    ENV_LOCK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
 
 #[allow(unsafe_code)]
 fn set_env(key: &str, value: &str) {
@@ -21,7 +12,7 @@ fn remove_env(key: &str) {
 
 #[test]
 fn set_and_get_config_entry_round_trip() {
-    let _guard = env_test_lock();
+    let _guard = test_env_lock();
     let home = std::env::temp_dir().join(format!("timely-config-cli-{}", std::process::id()));
     let _ = fs::remove_dir_all(&home);
     let original_home = std::env::var("TIMELY_HOME").ok();
@@ -45,7 +36,7 @@ fn set_and_get_config_entry_round_trip() {
 
 #[test]
 fn load_config_directory_applies_local_overrides() {
-    let _guard = env_test_lock();
+    let _guard = test_env_lock();
     let home = std::env::temp_dir().join(format!("timely-config-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&home);
     fs::create_dir_all(&home).unwrap();
@@ -79,7 +70,7 @@ fn load_config_directory_applies_local_overrides() {
 
 #[test]
 fn load_config_directory_does_not_override_process_env() {
-    let _guard = env_test_lock();
+    let _guard = test_env_lock();
     let home =
         std::env::temp_dir().join(format!("timely-config-precedence-{}", std::process::id()));
     let _ = fs::remove_dir_all(&home);
@@ -102,7 +93,7 @@ fn load_config_directory_does_not_override_process_env() {
 
 #[test]
 fn timely_home_honors_timely_home_env() {
-    let _guard = env_test_lock();
+    let _guard = test_env_lock();
     let original = std::env::var("TIMELY_HOME").ok();
     set_env("TIMELY_HOME", "/tmp/custom-timely-home");
     assert_eq!(
